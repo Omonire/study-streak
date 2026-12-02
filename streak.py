@@ -35,6 +35,47 @@ def log_session(note):
     print(f"Logged: {note}")
 
 
+def compute_streak(sessions):
+    """Consecutive days ending today (or yesterday if today is empty)."""
+    if not sessions:
+        return 0
+
+    days = sorted({date.fromisoformat(s["date"]) for s in sessions}, reverse=True)
+    today = date.today()
+
+    if days[0] == today:
+        streak = 1
+        cursor = today
+    elif days[0] == date.fromordinal(today.toordinal() - 1):
+        streak = 1
+        cursor = days[0]
+    else:
+        return 0
+
+    for day in days[1:]:
+        if day == date.fromordinal(cursor.toordinal() - 1):
+            streak += 1
+            cursor = day
+        else:
+            break
+    return streak
+
+
+def show_status():
+    sessions = load_sessions()
+    streak = compute_streak(sessions)
+    today = date.today().isoformat()
+    today_count = sum(1 for s in sessions if s["date"] == today)
+
+    print(f"Total sessions : {len(sessions)}")
+    print(f"Today          : {today_count}")
+    print(f"Current streak : {streak} day(s)")
+
+    if sessions:
+        last = sessions[-1]
+        print(f"Last note      : {last['note']} ({last['date']})")
+
+
 def main():
     if len(sys.argv) < 2:
         print("Usage: python streak.py log <note> | status")
@@ -47,6 +88,8 @@ def main():
             print("Usage: python streak.py log <note>")
             sys.exit(1)
         log_session(" ".join(sys.argv[2:]))
+    elif command == "status":
+        show_status()
     else:
         print(f"Unknown command: {command}")
         print("Usage: python streak.py log <note> | status")
